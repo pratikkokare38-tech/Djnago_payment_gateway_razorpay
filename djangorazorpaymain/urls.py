@@ -17,6 +17,10 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path
 
+from product.views import product_list_view, checkout_view
+
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('',product_list_view.as_view(), name='product_list'),
+    path('checkout/<int:product_id>/', checkout_view.as_view(), name='checkout'),
 ]
