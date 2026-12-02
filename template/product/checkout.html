@@ -6,6 +6,39 @@
     <title>Document</title>
 </head>
 <body>
-    <h1>Checkout</h1>
+    {% extends "product/base.html" %}
+    {% block content %}
+        <h1>Checkout</h1>
+        <h2>{{ product.name }}</h2>
+        <p>Price: ₹{{ product.price }}</p>
+        <button id="rzp-button1">Pay with Razorpay</button>
+        <script type="text/javascript" src="https://checkout.razorpay.com/v1/razorpay.js"></script>
+        <script>
+            document.getElementById('rzp-button1').addEventListener('click', async function() {
+                // Handle payment logic here
+                const response = await fetch(`/create-payment/${{ product.id }}/`,
+                    {method:"POST"})
+                const data = await response.json();
+
+                // SDK init — order created server-side at page load
+var options = {
+  "key": data.razorpay_key_id,
+  "currency": 'INR',
+  "amount": data.amount,
+  "name": 'Pratik Kokare',
+  "contact": '8369887992',
+  "email": 'pratikkokare38@gmail.com',
+  "order_id": data.order_id,
+  "callback_url": data.razorpay_callback_url,
+  "prefill": {
+    "name": 'Pratik Kokare',
+    "contact": '8369887992',
+    "email": 'pratikkokare38@gmail.com'
+  },};
+  var rzp1 = new Razorpay(options);
+  rzp1.open();
+})
+        </script>
+    {% endblock %}
 </body>
 </html>

@@ -6,6 +6,17 @@
     <title>Document</title>
 </head>
 <body>
-    <h1>Product List</h1>
+    {% extends "product/base.html" %}
+    {% block content %}
+        <h1>Product List</h1>
+        <ul>
+            {% for product in products %}
+                <li>
+                    {{ product.name }} - ₹{{ product.price }}
+                    <a href="{% url 'checkout' product.id %}">Buy Now</a>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endblock %}
 </body>
 </html>

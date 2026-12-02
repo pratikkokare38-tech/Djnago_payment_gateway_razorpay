@@ -1,0 +1,5 @@
+.env
+venv/
+myenv/
+requirements.txt
+__pycache__/
