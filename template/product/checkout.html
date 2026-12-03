@@ -16,7 +16,7 @@
         <script>
             document.getElementById('rzp-button1').addEventListener('click', async function() {
                 // Handle payment logic here
-                const response = await fetch(`/create-payment/${{ product.id }}/`,
+                const response = await fetch(`/create_payment/{{ product.id }}/`,
                     {method:"POST"})
                 const data = await response.json();
 

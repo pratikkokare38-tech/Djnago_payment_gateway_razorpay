@@ -136,4 +136,4 @@ load_dotenv(BASE_DIR / ".env")
 RAZORPAY_KEY_ID = os.getenv('RAZORPAY_KEY_ID')
 RAZORPAY_KEY_SECRET = os.getenv('RAZORPAY_KEY_SECRET')
 
-RAZORPAY_CALLBACK_URL = 'http://localhost:8000/product/payment/callback/'  # Update this with your actual callback URL
+RAZORPAY_CALLBACK_URL = 'http://localhost:8000/payment_callback/'  # Update this with your actual callback URL

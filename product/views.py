@@ -46,4 +46,27 @@ class createpaymentview(View):
         })
 
 
-class
+class paymentcallbackview(View):
+    def post(self, request):
+        if "razorpay_signature" in request.POST:
+            order_id = request.POST.get('razorpay_order_id')
+            razorpay_payment_id = request.POST.get('razorpay_payment_id')
+            razorpay_signature = request.POST.get('razorpay_signature')
+
+            order = get_object_or_404(Order, razorpay_order_id=order_id)
+            # Verify the payment signature
+            if client.utility.verify_payment_signature({
+                'razorpay_order_id': order_id, 
+                'razorpay_payment_id': razorpay_payment_id,
+                'razorpay_signature': razorpay_signature
+            }):
+                order.razorpay_payment_id = razorpay_payment_id
+                order.razorpay_signature = razorpay_signature
+                order.is_paid = True
+                order.save()
+                return JsonResponse({'status': 'Payment successful'})
+            else:
+                return JsonResponse({'status': 'Payment verification failed'}, status=400)
+
+        return JsonResponse({'status': 'Invalid request'}, status=400)
+
