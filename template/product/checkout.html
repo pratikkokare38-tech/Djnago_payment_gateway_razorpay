@@ -1,44 +1,87 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
-</head>
-<body>
-    {% extends "product/base.html" %}
-    {% block content %}
+{% extends "product/base.html" %}
+{% block content %}
         <h1>Checkout</h1>
         <h2>{{ product.name }}</h2>
         <p>Price: ₹{{ product.price }}</p>
         <button id="rzp-button1">Pay with Razorpay</button>
-        <script type="text/javascript" src="https://checkout.razorpay.com/v1/razorpay.js"></script>
+        {% csrf_token %}
+        <script type="text/javascript" src="https://checkout.razorpay.com/v1/checkout.js"></script>
         <script>
             document.getElementById('rzp-button1').addEventListener('click', async function() {
-                // Handle payment logic here
-                const response = await fetch(`/create_payment/{{ product.id }}/`,
-                    {method:"POST"})
-                const data = await response.json();
+                const button = this;
+                const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
 
-                // SDK init — order created server-side at page load
-var options = {
-  "key": data.razorpay_key_id,
-  "currency": 'INR',
-  "amount": data.amount,
-  "name": 'Pratik Kokare',
-  "contact": '8369887992',
-  "email": 'pratikkokare38@gmail.com',
-  "order_id": data.order_id,
-  "callback_url": data.razorpay_callback_url,
-  "prefill": {
-    "name": 'Pratik Kokare',
-    "contact": '8369887992',
-    "email": 'pratikkokare38@gmail.com'
-  },};
-  var rzp1 = new Razorpay(options);
-  rzp1.open();
-})
+                button.disabled = true;
+                try {
+                    const response = await fetch(`/create_payment/{{ product.id }}/`, {
+                        method: "POST",
+                        headers: {
+                            "X-CSRFToken": csrfToken
+                        }
+                    });
+
+                    let data;
+                    try {
+                        data = await response.json();
+                    } catch (error) {
+                        throw new Error('The payment server returned an invalid response');
+                    }
+
+                    if (!response.ok) {
+                        throw new Error(data.detail || data.status || 'Unable to start payment');
+                    }
+                    if (typeof Razorpay === 'undefined') {
+                        throw new Error('Razorpay checkout could not load');
+                    }
+
+                    const options = {
+                        key: data.razorpay_key_id,
+                        currency: 'INR',
+                        amount: data.amount,
+                        name: 'Pratik Kokare',
+                        description: data.product_name,
+                        contact: '8369887992',
+                        email: 'pratikkokare38@gmail.com',
+                        order_id: data.order_id,
+                        callback_url: data.razorpay_callback_url,
+                        prefill: {
+                            name: 'Pratik Kokare',
+                            contact: '8369887992',
+                            email: 'pratikkokare38@gmail.com'
+                        },
+                        handler: function(payment) {
+                            const form = document.createElement('form');
+                            form.method = 'POST';
+                            form.action = data.razorpay_callback_url;
+
+                            const fields = {
+                                razorpay_order_id: data.order_id,
+                                razorpay_payment_id: payment.razorpay_payment_id,
+                                razorpay_signature: payment.razorpay_signature,
+                                csrfmiddlewaretoken: csrfToken
+                            };
+                            Object.entries(fields).forEach(([name, value]) => {
+                                const input = document.createElement('input');
+                                input.type = 'hidden';
+                                input.name = name;
+                                input.value = value;
+                                form.appendChild(input);
+                            });
+                            document.body.appendChild(form);
+                            form.submit();
+                        }
+                    };
+
+                    const rzp = new Razorpay(options);
+                    rzp.on('payment.failed', function(response) {
+                        alert(response.error.description || 'Payment failed');
+                    });
+                    rzp.open();
+                } catch (error) {
+                    alert(error.message);
+                } finally {
+                    button.disabled = false;
+                }
+            });
         </script>
-    {% endblock %}
-</body>
-</html>
+{% endblock %}

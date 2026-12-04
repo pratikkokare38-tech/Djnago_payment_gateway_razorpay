@@ -1,8 +1,9 @@
-from django.shortcuts import render
+from decimal import Decimal
 
-# Create your views here.
 from django.shortcuts import render, get_object_or_404
 from django.views import View
+from django.views.decorators.csrf import csrf_exempt
+from django.utils.decorators import method_decorator
 from .models import Product, Order
 
 import razorpay
@@ -25,27 +26,36 @@ class checkout_view(View):
 class createpaymentview(View):
     def post(self, request, product_id):
         product = get_object_or_404(Product, id=product_id)
+        if product.stock < 1:
+            return JsonResponse({'status': 'Product is out of stock'}, status=400)
+
         order_data={
-            'amount': int(product.price * 100),  # Amount in paise
+            'amount': int((product.price * Decimal('100')).to_integral_value()),  # Amount in paise
             'currency': 'INR',
             'payment_capture': '1'
             }
-        razorpay_order = client.order.create(data=order_data)
-        # Create an order for the product
-        order = Order.objects.create(product=product,
-                                      user=request.user,
-                                      total_price=product.price,
-                                      razorpay_order_id=razorpay_order['id'])
-        # Redirect to payment gateway or confirmation page
-        return JsonResponse({
-            'order_id': razorpay_order['id'],
-            'razorpay_key_id': RAZORPAY_KEY_ID,
-            'product_name': product.name,
-            'amount': order_data['amount'],
-            'razorpay_callback_url': RAZORPAY_CALLBACK_URL,
-        })
+        try:
+            razorpay_order = client.order.create(data=order_data)
+            Order.objects.create(
+                product=product,
+                user=request.user if request.user.is_authenticated else None,
+                total_price=product.price,
+                razorpay_order_id=razorpay_order['id'],
+            )
+            return JsonResponse({
+                'order_id': razorpay_order['id'],
+                'razorpay_key_id': RAZORPAY_KEY_ID,
+                'product_name': product.name,
+                'amount': order_data['amount'],
+                'razorpay_callback_url': RAZORPAY_CALLBACK_URL,
+            })
+        except (razorpay.errors.BadRequestError,
+                razorpay.errors.GatewayError,
+                razorpay.errors.ServerError) as exc:
+            return JsonResponse({'status': 'Unable to create payment order', 'detail': str(exc)}, status=502)
 
 
+@method_decorator(csrf_exempt, name='dispatch')
 class paymentcallbackview(View):
     def post(self, request):
         if "razorpay_signature" in request.POST:
